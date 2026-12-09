@@ -1,0 +1,28 @@
+{
+    "package_name": "Undo History Browser",
+    "id": "com.denisb3142.undo-history-browser",
+    "title": "Undo History Browser",
+    "manufacturer": "Denis",
+    "version": "1.0.0",
+    "description": "A Logic-style undo history for LUNA: every undoable action of the session, newest at the top. Click a line to undo or redo up to that point in one step. The history is LUNA's own, saved with the session; LUNA keeps your last 64 actions.",
+    "homepage": "https://github.com/denisb3142/undo-history-browser",
+    "categories": [
+        "Utility",
+        "Workflow"
+    ],
+    "sdk_version": "3.1.2",
+    "min_luna_version": "3.1.2",
+    "engines": [
+        "luna"
+    ],
+    "html": "index.html",
+    "target": "browser",
+    "targets": [
+        "browser",
+        "window"
+    ],
+    "unload_on_close": true,
+    "screenshot": "screenshot.png",
+    "width": 380,
+    "height": 560
+}

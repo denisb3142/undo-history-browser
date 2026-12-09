@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Undo History Browser</title>
+  <style>
+    :root { color-scheme: dark; --accent: #F7C449; }
+    body { margin: 0; background: #151515; color: #ddd; font: 13px -apple-system, Helvetica, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+    header { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px; background: #222; border-bottom: 1px solid #333; }
+    header h1 { font-size: 13px; font-weight: 600; margin: 0; }
+    #status { color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    #counts { color: #888; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #scope { padding: 4px 12px; color: #777; font-size: 11px; border-bottom: 1px solid #262626; cursor: help; }
+    #scope:empty { display: none; }
+    #message { padding: 0 12px; color: #e8a33d; font-size: 12px; }
+    #message:empty { display: none; }
+    main { flex: 1; overflow: auto; padding: 4px 0; position: relative; }
+    .entry { display: flex; gap: 10px; padding: 4px 12px; cursor: pointer; border-left: 3px solid transparent; }
+    .entry:hover { background: #222; }
+    .entry .num { color: #666; width: 32px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    .entry.current { background: #3a3218; border-left-color: var(--accent); color: #fff; font-weight: 600; cursor: default; }
+    .entry.current .num { color: var(--accent); }
+    .entry.redo { color: #6a6a6a; font-style: italic; background: #181818; }
+    .entry.redo .num { color: #5c5c5c; font-style: normal; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; line-height: 16px; }
+    .entry.origin .label { color: #888; }
+    .entry.current.origin .label { color: #fff; }
+    body.busy .entry { cursor: progress; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Undo History</h1>
+    <div id="status">connecting...</div>
+    <div id="counts"></div>
+  </header>
+  <div id="scope"></div>
+  <div id="message"></div>
+  <main id="history"></main>
+  <script src="vendor/luna.global.js"></script>
+  <script src="logic.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
