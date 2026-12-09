@@ -88,10 +88,11 @@ const AddOnLogic = {
   /** The line that tells what the list covers, and its tooltip. */
   scopeText(view) {
     return {
-      text: `Saved with the session · last ${UNDO_LIMIT} actions${view.full ? ' (older ones dropped)' : ''}`,
+      text: `Saved with the session · LUNA keeps the last ${UNDO_LIMIT} actions${view.full ? ' (older ones dropped)' : ''}`,
       detail:
         `LUNA keeps this history in the session: it survives closing the session and restarting LUNA. ` +
         `It holds the last ${UNDO_LIMIT} actions; each new one past that removes the oldest. ` +
+        `This limit is LUNA's own, not this Add On's. ` +
         `"Trash Unused Audio..." clears it, and auto-backups are saved without it.`,
     };
   },

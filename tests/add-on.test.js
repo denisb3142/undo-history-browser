@@ -196,7 +196,8 @@ describe('what the list covers', () => {
     const { luna, session } = await connected();
     const view = logic.view(await logic.readHistory(luna, session), session.undoUid.value);
     expect(view).toMatchObject({ actions: 4, full: false });
-    expect(logic.scopeText(view).text).toBe('Saved with the session · last 64 actions');
+    expect(logic.scopeText(view).text).toBe('Saved with the session · LUNA keeps the last 64 actions');
+    expect(logic.scopeText(view).detail).toMatch(/This limit is LUNA's own, not this Add On's/);
     expect(logic.scopeText(view).detail).toMatch(/survives closing the session and restarting LUNA/);
   });
 
@@ -208,7 +209,7 @@ describe('what the list covers', () => {
     expect(view).toMatchObject({ actions: 64, full: true, current: 64 });
     expect(view.rows[0].label).toBe('Oldest kept state');
     expect(view.rows[1].label).toBe('Set Marker 7');
-    expect(logic.scopeText(view).text).toBe('Saved with the session · last 64 actions (older ones dropped)');
+    expect(logic.scopeText(view).text).toBe('Saved with the session · LUNA keeps the last 64 actions (older ones dropped)');
     expect(await logic.jumpTo(luna, session, logic.ORIGIN_UID)).toMatchObject({ ok: true, command: 'undo', count: 64 });
   });
 });

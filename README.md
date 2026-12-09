@@ -30,10 +30,14 @@ floating window that you can resize.
 - **Panel or window.** It opens in the browser panel beside the Timeline. Use the switch in
   its header to move it to a floating window you can resize, and back. LUNA remembers the
   choice, even after a restart.
-- **Shows its scope.** The header counts the actions LUNA keeps (for example `14/64`), and
+- **Shows its scope.** The header counts the actions LUNA keeps (for example `14/64`, 64 being
+  LUNA's own limit), and
   says when older ones have been dropped.
 
 ## How the history works
+
+**The 64-action limit is not a limit of this Add On: it is how LUNA itself manages undo.**
+LUNA deletes older actions on its own, and the Add On shows everything LUNA still keeps.
 
 LUNA keeps a rolling history of your last 64 actions. Think of it as a window that slides
 forward as you work: when you make your 65th action, the oldest one is permanently dropped
@@ -143,10 +147,15 @@ dans sa propre fenêtre flottante, redimensionnable.
 - **Panneau ou fenêtre.** Il s'ouvre dans le panneau Browser, à côté du Timeline. Le
   sélecteur de son en-tête le déplace dans une fenêtre flottante redimensionnable, et
   inversement. LUNA mémorise ce choix, même après un redémarrage.
-- **Indique sa portée.** L'en-tête compte les actions que LUNA garde (par exemple `14/64`) et
+- **Indique sa portée.** L'en-tête compte les actions que LUNA garde (par exemple `14/64`, 64
+  étant la limite propre à LUNA) et
   signale quand les plus anciennes ont été supprimées.
 
 ## Comment fonctionne l'historique
+
+**La limite de 64 actions n'est pas une limite de cet Add On : c'est la façon dont LUNA
+lui-même gère l'annulation.** LUNA supprime les anciennes actions de lui-même, et l'Add On
+affiche tout ce que LUNA garde encore.
 
 LUNA garde un historique glissant de vos 64 dernières actions. Imaginez une fenêtre qui avance
 à mesure que vous travaillez : à votre 65e action, la plus ancienne est définitivement

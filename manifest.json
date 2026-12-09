@@ -4,7 +4,7 @@
     "title": "Undo History Browser",
     "manufacturer": "Denis",
     "version": "1.0.0",
-    "description": "A Logic-style undo history for LUNA: every undoable action of the session, newest at the top. Click a line to undo or redo up to that point in one step. The history is LUNA's own, saved with the session; LUNA keeps your last 64 actions.",
+    "description": "A Logic-style undo history for LUNA: every undoable action of the session, newest at the top. Click a line to undo or redo up to that point in one step. The history is LUNA's own, saved with the session. LUNA itself keeps only your last 64 actions: that limit comes from how LUNA manages undo, not from this Add On.",
     "homepage": "https://github.com/denisb3142/undo-history-browser",
     "categories": [
         "Utility",
