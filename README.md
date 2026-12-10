@@ -53,8 +53,14 @@ window. The bottom line shows that point. Once LUNA has started dropping actions
 - The history is saved with the session: it survives closing the session and restarting
   LUNA, and version saves keep it. Auto-backups do not.
 - `File > Trash Unused Audio...` clears the whole history.
-- Only undoable actions appear. Changes LUNA does not record for undo, such as view changes,
-  never show.
+- Some actions are not undoable in LUNA itself, such as solo, input monitoring, record arm
+  and a track's automation mode, so they never appear in the history. Neither do transport
+  and view changes: play, stop and the playhead position, loop on/off and loop range, click,
+  count-in, pre-roll, varispeed, selection, zoom, scrolling and grid settings. Mute, solo
+  safe, volume, pan, trim, polarity, plugins, clips, markers, tempo and track name, color and
+  comments are undoable and do appear.
+- Changes made by other Add Ons appear in the history too, under the name the Add On gives
+  them or LUNA's own.
 - The names come from LUNA. Some are generic (`Clear`, `Set Value`), and LUNA gives no more
   detail about them.
 - These limits come from LUNA itself, not from this Add On. The Add On reads LUNA's history
@@ -173,8 +179,16 @@ n'est en général pas le début de votre session ; avant cela, elle s'appelle
 - L'historique est enregistré avec la session : il survit à la fermeture de la session et au
   redémarrage de LUNA, et les sauvegardes de version le gardent. Les auto-backups, non.
 - `File > Trash Unused Audio...` efface tout l'historique.
-- Seules les actions annulables apparaissent. Les changements que LUNA n'enregistre pas pour
-  l'annulation, comme ceux de l'affichage, n'y figurent jamais.
+- Certaines actions ne sont pas annulables dans LUNA lui-même, comme le solo, l'écoute de
+  l'entrée (input monitoring), l'armement d'enregistrement (record arm) et le mode
+  d'automation d'une piste : elles n'apparaissent donc jamais dans l'historique. Les
+  changements de transport et d'affichage non plus : lecture, arrêt et position de la tête de
+  lecture, activation et bornes de la boucle, clic, décompte, pre-roll, varispeed, sélection,
+  zoom, défilement et réglages de grille. Le mute, le solo safe, le volume, le panoramique, le
+  trim, la polarité, les plugins, les clips, les marqueurs, le tempo et le nom, la couleur et
+  les commentaires des pistes sont annulables et apparaissent bien.
+- Les modifications faites par d'autres Add Ons apparaissent aussi dans l'historique, sous le
+  nom que leur donne l'Add On ou sous celui de LUNA.
 - Les noms viennent de LUNA. Certains sont génériques (`Clear`, `Set Value`), et LUNA n'en dit
   pas plus.
 - Ces limites viennent de LUNA lui-même, pas de cet Add On. L'Add On lit l'historique de LUNA
