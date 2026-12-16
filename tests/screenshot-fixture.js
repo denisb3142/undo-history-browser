@@ -2,11 +2,10 @@
 // Builder SDK's ua-builder:
 //   ua-builder serve &
 //   ua-builder probe http://localhost:8790/ --mock tests/screenshot-fixture.js --screenshot screenshot.png --expr null
-// Luna.MockEngine has no undo history, so this builds `undo_queues` as LUNA 3.1.2 shows it.
-// The action names are names LUNA gives its own entries.
+// Luna.MockEngine models LUNA's undo history (SDK 3.1.3), so this records the entries and
+// undoes the last two, which leaves them to redo. The action names are LUNA's own.
 globalThis.LunaMockSetup = (engine) => {
   engine.addSession('demo', { name: 'Demo Song', tracks: ['Lead Vocal', 'Bass', 'Drums'] });
-  const base = '/sessions/demo';
   const names = [
     'New Track',
     'Insert Clip',
@@ -23,16 +22,6 @@ globalThis.LunaMockSetup = (engine) => {
     'Consolidate',
     'Set Marker',
   ];
-  const current = 11; // "Duplicate": the last two can still be redone
-  engine.addNode(`${base}/undo_queues`, { properties: { type: 'undo_queues' } });
-  const uids = ['00000000000000000000000000000000'];
-  engine.addNode(`${base}/undo_queues/${uids[0]}`, { properties: { type: 'undo_queue', rowid: 1, uid: uids[0], name: 'origin' } });
-  names.forEach((name, i) => {
-    const uid = `demo${String(i + 1).padStart(28, '0')}`;
-    uids.push(uid);
-    engine.addNode(`${base}/undo_queues/${uid}`, { properties: { type: 'undo_queue', rowid: i + 2, uid, name } });
-  });
-  engine.setValue(base, 'undo_uid', uids[current + 1]);
-  engine.setValue(base, 'can_undo', true);
-  engine.setValue(base, 'can_redo', true);
+  for (const name of names) engine.addUndoEntry('demo', name);
+  engine.undoRedo('demo', 'undo', 2); // "Duplicate" is current: the last two can be redone
 };

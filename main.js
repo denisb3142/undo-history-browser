@@ -1,5 +1,5 @@
 // Undo History Browser: DOM wiring. Connects to LUNA, follows the focused session, and draws the
-// history logic.js reads. A click on a line undoes or redoes up to it.
+// history logic.js follows. A click on a line undoes or redoes up to it.
 
 const $ = (id) => document.getElementById(id);
 let luna;
@@ -59,8 +59,8 @@ async function jump(uid) {
   document.body.classList.add('busy');
   setMessage('');
   try {
-    const r = await AddOnLogic.jumpTo(luna, session, uid);
-    if (r.reason) setMessage(`Nothing done: ${r.reason}.`);
+    const r = await AddOnLogic.jumpTo(session, uid);
+    if (r.reason === 'entry gone') setMessage('Nothing done: that entry is no longer in the history.');
     else if (!r.ok) setMessage('LUNA stopped at another step (the history changed meanwhile).');
   } catch (e) {
     setMessage(e.message);
@@ -81,7 +81,7 @@ async function bindSession() {
   await session.ready();
   $('status').textContent = session.name.value ?? session.uid;
   keep(session.name.onChange(() => ($('status').textContent = session.name.value ?? session.uid)));
-  keep(AddOnLogic.watchHistory(luna, session, render, (e) => setMessage(e.message)));
+  keep(AddOnLogic.watchHistory(session, render, (e) => setMessage(e.message)));
 }
 
 async function connect() {

@@ -1,24 +1,20 @@
 // Undo History Browser: logic that does not touch the DOM, so tests can exercise it against Luna.MockEngine.
 //
-// LUNA keeps the session's whole undo history at `<session>/undo_queues`: one child per entry,
-// `{ uid, rowid, name }`, ordered by rowid, starting with a root entry named `origin` whose uid
-// is all zeros. The list holds the applied entries AND the ones that can still be redone; the
-// session's `undo_uid` (`session.undoUid`) is the uid of the last applied entry, so it marks the
-// current position. A new action after an undo removes the redoable entries. `undo(count)` and
-// `redo(count)` move several entries in one call. Measured on LUNA 3.1.2, 2026-12-09.
+// The history comes from the SDK (3.1.3 and later): `session.undoHistory` lists LUNA's undo
+// entries, origin first, each with its `name` and its `state` ('done', 'current' or 'redo'),
+// whoever made them (LUNA, this Add On, another Add On). `session.undoTo(uid)` undoes or redoes
+// to any entry in one step.
 //
-// The SDK types `session.undoUid` and `undo`/`redo` but not the list, so it is read with
-// `luna.raw`.
-//
-// Scope, measured on LUNA 3.1.2 on 2026-12-09:
-// - LUNA stores the history in the session's database. The entries, the position and even the
-//   redoable entries survive closing and reopening the session, and restarting LUNA.
+// Scope, measured on LUNA 3.1.3:
+// - LUNA stores the history in the session: it survives closing and reopening the session and
+//   restarting LUNA, redoable entries included.
 // - LUNA keeps the last 64 actions: each new one past that deletes the oldest. The origin then
 //   stands for the oldest state still reachable, not for the start of the session.
-// - "Trash Unused Audio..." clears the history. Auto-backups are saved without it.
+// - "Trash Unused Audio..." asks whether to clear the history first: Yes clears it, No keeps
+//   it. Auto-backups are saved without it.
 
-const ORIGIN_UID = '00000000000000000000000000000000';
-/** How many actions LUNA 3.1.2 keeps (the origin not counted). */
+const ORIGIN_UID = Luna.UNDO_ORIGIN_UID;
+/** How many actions LUNA keeps (the origin not counted). LUNA's limit, not this Add On's. */
 const UNDO_LIMIT = 64;
 
 /** True for the root of the history: LUNA's all-zero uid, or no uid at all. */
@@ -26,36 +22,29 @@ function isOrigin(uid) {
   return uid === null || uid === undefined || uid === '' || /^0+$/.test(uid);
 }
 
-function sameEntry(a, b) {
-  return isOrigin(a) ? isOrigin(b) : a === b;
-}
-
 const AddOnLogic = {
   ORIGIN_UID,
   UNDO_LIMIT,
   isOrigin,
 
-  /** The session's undo entries, oldest first, the origin first of all. */
-  async readHistory(luna, session) {
-    const q = await luna.raw.get(`${session.path}/undo_queues`, { children: true, levels: 2, commands: false, flatvalue: true });
-    const rows = (q?.children ?? [])
-      .map((c) => c?.properties)
-      .filter((p) => p && typeof p.uid === 'string' && typeof p.rowid === 'number')
-      .map((p) => ({ uid: p.uid, rowid: p.rowid, name: String(p.name ?? '') }))
-      .sort((a, b) => a.rowid - b.rowid);
-    const origin = rows.findIndex((r) => isOrigin(r.uid));
-    if (origin > 0) rows.unshift(...rows.splice(origin, 1));
-    if (origin < 0) rows.unshift({ uid: ORIGIN_UID, rowid: 0, name: 'origin' });
-    return rows;
+  /**
+   * The session's undo entries as plain rows, origin first, from `session.undoHistory`.
+   * Entries left to redo are dropped while LUNA says nothing can be redone (`canRedo` false):
+   * right after "Trash Unused Audio..." clears the history, LUNA 3.1.3 can still list one of
+   * them until the session is reopened, and redoing it does nothing.
+   */
+  entries(session) {
+    const rows = session.undoHistory.items.map((e) => ({ uid: e.id, name: String(e.name.value ?? ''), state: e.state.value }));
+    return session.canRedo.value === false ? rows.filter((r) => r.state !== 'redo') : rows;
   },
 
   /**
    * What the page draws: each entry with its state relative to the current position.
    * `done` entries are applied, `current` is the last applied one, `redo` can be redone.
-   * `current` is -1 when `undoUid` names no listed entry (the list is catching up).
+   * `current` is -1 while the position is not known yet (the list is catching up).
    */
-  view(entries, undoUid) {
-    const current = entries.findIndex((e) => sameEntry(e.uid, undoUid));
+  view(entries) {
+    const current = entries.findIndex((e) => e.state === 'current');
     const actions = entries.filter((e) => !isOrigin(e.uid)).length;
     // At the limit LUNA has dropped older actions, so the origin is no longer the session start.
     const full = actions >= UNDO_LIMIT;
@@ -93,79 +82,45 @@ const AddOnLogic = {
         `LUNA keeps this history in the session: it survives closing the session and restarting LUNA. ` +
         `It holds the last ${UNDO_LIMIT} actions; each new one past that removes the oldest. ` +
         `This limit is LUNA's own, not this Add On's. ` +
-        `"Trash Unused Audio..." clears it, and auto-backups are saved without it.`,
+        `Answering Yes to "Trash Unused Audio..." clears it, and auto-backups are saved without it.`,
     };
   },
 
-  /** The command that moves from one position to another, or null when already there. */
-  stepsBetween(fromIndex, toIndex) {
-    if (fromIndex === toIndex) return null;
-    return fromIndex > toIndex ? { command: 'undo', count: fromIndex - toIndex } : { command: 'redo', count: toIndex - fromIndex };
+  /**
+   * Undo or redo until `targetUid` is the current entry, in one step (`session.undoTo`).
+   * Resolves to `{ ok: true }`, `{ ok: false, reason: 'entry gone' }` when the entry left the
+   * history meanwhile, or `{ ok: false, reason: 'stopped' }` when LUNA ended on another entry.
+   */
+  async jumpTo(session, targetUid) {
+    try {
+      await session.undoTo(isOrigin(targetUid) ? ORIGIN_UID : targetUid);
+      return { ok: true };
+    } catch (e) {
+      if (e?.code === 'not_found') return { ok: false, reason: 'entry gone' };
+      if (e?.code === 'undo_stopped') return { ok: false, reason: 'stopped' };
+      throw e;
+    }
   },
 
   /**
-   * Undo or redo until `targetUid` is the current entry, in one call. The history is read
-   * again first, so an action made meanwhile (in LUNA or another Add On) is counted. Resolves
-   * to `{ ok, command, count, reached }`; `ok` is false when LUNA stopped elsewhere, or
-   * `reason` says why nothing was sent.
+   * Follow the history: calls `onView(view)` once it is loaded, then whenever an entry is
+   * added or removed or the position moves (several changes in one turn draw once). Returns
+   * the unsubscribe function.
    */
-  async jumpTo(luna, session, targetUid) {
-    const v = AddOnLogic.view(await AddOnLogic.readHistory(luna, session), session.undoUid.value);
-    if (v.current < 0) return { ok: false, reason: 'position unknown' };
-    const target = v.rows.findIndex((r) => sameEntry(r.uid, targetUid));
-    if (target < 0) return { ok: false, reason: 'entry gone' };
-    const step = AddOnLogic.stepsBetween(v.current, target);
-    if (!step) return { ok: true, command: null, count: 0, reached: session.undoUid.value };
-    await session[step.command](step.count);
-    const reached = session.undoUid.value;
-    return { ok: sameEntry(reached, targetUid), ...step, reached };
-  },
-
-  /**
-   * Follow the history: calls `onView(view)` now and whenever an entry is added or removed or
-   * the position moves. Reads are coalesced, so a burst of pushes costs one read. Returns the
-   * unsubscribe function.
-   */
-  watchHistory(luna, session, onView, onError = () => {}) {
+  watchHistory(session, onView, onError = () => {}) {
     let stopped = false;
-    let running = false;
-    let again = false;
-    const refresh = async () => {
-      if (running) {
-        again = true;
-        return;
-      }
-      running = true;
-      let retries = 0;
-      try {
-        do {
-          again = false;
-          const entries = await AddOnLogic.readHistory(luna, session);
-          if (stopped) return;
-          const v = AddOnLogic.view(entries, session.undoUid.value);
-          onView(v);
-          // The position can name an entry the list does not hold yet: read again, a few times.
-          if (v.current < 0 && !again && retries < 3) {
-            retries++;
-            again = true;
-            await new Promise((r) => setTimeout(r, 100));
-          }
-        } while (again && !stopped);
-      } catch (e) {
-        if (!stopped) onError(e);
-      } finally {
-        running = false;
-      }
+    const draw = () => {
+      if (!stopped) onView(AddOnLogic.view(AddOnLogic.entries(session)));
     };
-    const offList = luna.raw.subscribe(`${session.path}/undo_queues`, (e) => {
-      if (e?.operation === 'added' || e?.operation === 'removed') refresh();
+    const offList = session.undoHistory.onAnyChange(draw, { props: ['name', 'state'] });
+    const offRedo = session.canRedo.onChange(draw);
+    session.undoHistory.load().then(draw, (e) => {
+      if (!stopped) onError(e);
     });
-    const offPosition = session.undoUid.onChange(refresh);
-    refresh();
     return () => {
       stopped = true;
       offList();
-      offPosition();
+      offRedo();
     };
   },
 };

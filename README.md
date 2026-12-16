@@ -6,10 +6,23 @@ A LUNA Add On that shows the session's undo history, in the style of Logic Pro's
 History. Every undoable action is listed, newest at the top. Click a line to undo or redo
 up to that point, in one step.
 
-Requires LUNA 3.1.2 or later. Opens in the browser panel beside the Timeline, or in its own
-floating window that you can resize.
+Requires LUNA 3.1.3 or later (on LUNA 3.1.2, use version 1.0.0). Opens in the browser panel
+beside the Timeline, or in its own floating window that you can resize.
 
 ![Undo History Browser](screenshot.png)
+
+## What's new in 1.1.0
+
+- **LUNA's official undo history.** The Add On now uses the history the LUNA Builder SDK 3.1.3
+  provides (`session.undoHistory` and `session.undoTo`). It no longer reads any undocumented
+  part of LUNA, so a LUNA update is far less likely to break it.
+- **Jump to any entry in one step.** A click undoes or redoes to that line with a single
+  command, however far it is.
+- **New icon.**
+- **Trash Unused Audio.** In LUNA 3.1.3, `File > Trash Unused Audio...` asks whether to clear
+  the undo queue first: `No` keeps the history, `Yes` clears it. The README and the panel's
+  tooltip say so.
+- **Requires LUNA 3.1.3 or later** (on LUNA 3.1.2, use version 1.0.0).
 
 ## Features
 
@@ -52,7 +65,8 @@ window. The bottom line shows that point. Once LUNA has started dropping actions
   a new action while redo entries exist, they are discarded, as in any undo history.
 - The history is saved with the session: it survives closing the session and restarting
   LUNA, and version saves keep it. Auto-backups do not.
-- `File > Trash Unused Audio...` clears the whole history.
+- `File > Trash Unused Audio...` first asks whether to clear the undo queue: `Yes` clears the
+  whole history, `No` keeps it.
 - Some actions are not undoable in LUNA itself, such as solo, input monitoring, record arm
   and a track's automation mode, so they never appear in the history. Neither do transport
   and view changes: play, stop and the playhead position, loop on/off and loop range, click,
@@ -63,20 +77,10 @@ window. The bottom line shows that point. Once LUNA has started dropping actions
   them or LUNA's own.
 - The names come from LUNA. Some are generic (`Clear`, `Set Value`), and LUNA gives no more
   detail about them.
-- These limits come from LUNA itself, not from this Add On. The Add On reads LUNA's history
-  through an undocumented interface, so a future LUNA version may behave differently (see
-  below).
+- These limits come from LUNA itself, not from this Add On.
 
-Measured on LUNA 3.1.2 (macOS).
-
-### About the interface it uses
-
-LUNA's official SDK lets an Add On undo and redo, and tells it the current undo position. It
-does not provide the list of entries. This Add On reads that list from an **undocumented
-part of LUNA's interface** (`undo_queues`). It works with LUNA 3.1.2, but a future LUNA
-update could change or remove it, and the panel could then stop showing the history until
-the Add On is updated. The Add On only reads this list; to undo and redo, it uses the SDK's
-documented commands.
+Measured on LUNA 3.1.3 (macOS). That the history survives a LUNA restart was measured on
+LUNA 3.1.2.
 
 ## Installation
 
@@ -95,17 +99,18 @@ window, it is listed under **Windows**.
 ## Development
 
 The Add On is plain HTML and JavaScript with no build step. It is made of `manifest.json`,
-`index.html`, `logic.js` (reads the history and works out each undo or redo, no DOM) and
-`main.js` (the page). It uses the LUNA Builder SDK through its bundled script,
-`vendor/luna.global.js`.
+`index.html`, `logic.js` (follows the history and moves to an entry, no DOM) and `main.js`
+(the page). It uses the LUNA Builder SDK 3.1.3 through its bundled script,
+`vendor/luna.global.js`: the history is the SDK's `session.undoHistory`, and a click calls
+`session.undoTo(uid)`.
 
 ```sh
 npm install
 npm test        # runs against the SDK's simulated engine; LUNA is not needed
 ```
 
-`Luna.MockEngine` has no undo history, so the tests use a fake `undo_queues` that behaves as
-LUNA 3.1.2 does. `tests/screenshot-fixture.js` builds the demo session of the screenshot.
+The tests use the undo history of the SDK's `Luna.MockEngine`, which behaves as LUNA's does.
+`tests/screenshot-fixture.js` builds the demo session of the screenshot.
 
 To try changes in LUNA, link or copy this folder into LUNA's Add Ons folder:
 `/Library/Application Support/Universal Audio/LUNA/Add Ons` on macOS. With the LUNA Builder
@@ -129,8 +134,23 @@ Un Add On LUNA qui affiche l'historique d'annulation de la session, à la maniè
 l'historique d'annulation de Logic Pro. Toutes les actions annulables sont listées, la plus
 récente en haut. Un clic sur une ligne annule ou rétablit jusqu'à ce point, en une seule fois.
 
-Nécessite LUNA 3.1.2 ou plus récent. S'ouvre dans le panneau Browser, à côté du Timeline, ou
-dans sa propre fenêtre flottante, redimensionnable.
+Nécessite LUNA 3.1.3 ou plus récent (sur LUNA 3.1.2, utilisez la version 1.0.0). S'ouvre
+dans le panneau Browser, à côté du Timeline, ou dans sa propre fenêtre flottante,
+redimensionnable.
+
+## Nouveautés de la 1.1.0
+
+- **L'historique officiel de LUNA.** L'Add On utilise maintenant l'historique fourni par le
+  LUNA Builder SDK 3.1.3 (`session.undoHistory` et `session.undoTo`). Il ne lit plus aucune
+  partie non documentée de LUNA : une mise à jour de LUNA risque donc beaucoup moins de le
+  casser.
+- **Aller à n'importe quelle entrée en une seule étape.** Un clic annule ou rétablit jusqu'à
+  cette ligne en une seule commande, aussi loin soit-elle.
+- **Nouvelle icône.**
+- **Trash Unused Audio.** Dans LUNA 3.1.3, `File > Trash Unused Audio...` demande d'abord s'il
+  faut vider la file d'annulation : `No` garde l'historique, `Yes` l'efface. Le README et
+  l'info-bulle du panneau le disent.
+- **Nécessite LUNA 3.1.3 ou plus récent** (sur LUNA 3.1.2, utilisez la version 1.0.0).
 
 ## Fonctions
 
@@ -178,7 +198,8 @@ n'est en général pas le début de votre session ; avant cela, elle s'appelle
   supprimées, comme dans tout historique d'annulation.
 - L'historique est enregistré avec la session : il survit à la fermeture de la session et au
   redémarrage de LUNA, et les sauvegardes de version le gardent. Les auto-backups, non.
-- `File > Trash Unused Audio...` efface tout l'historique.
+- `File > Trash Unused Audio...` demande d'abord s'il faut vider la file d'annulation :
+  `Yes` efface tout l'historique, `No` le garde.
 - Certaines actions ne sont pas annulables dans LUNA lui-même, comme le solo, l'écoute de
   l'entrée (input monitoring), l'armement d'enregistrement (record arm) et le mode
   d'automation d'une piste : elles n'apparaissent donc jamais dans l'historique. Les
@@ -191,21 +212,10 @@ n'est en général pas le début de votre session ; avant cela, elle s'appelle
   nom que leur donne l'Add On ou sous celui de LUNA.
 - Les noms viennent de LUNA. Certains sont génériques (`Clear`, `Set Value`), et LUNA n'en dit
   pas plus.
-- Ces limites viennent de LUNA lui-même, pas de cet Add On. L'Add On lit l'historique de LUNA
-  par une interface non documentée : une future version de LUNA peut donc se comporter
-  autrement (voir ci-dessous).
+- Ces limites viennent de LUNA lui-même, pas de cet Add On.
 
-Mesuré sur LUNA 3.1.2 (macOS).
-
-### À propos de l'interface utilisée
-
-Le SDK officiel de LUNA permet à un Add On d'annuler et de rétablir, et lui indique la
-position actuelle dans l'historique. Il ne fournit pas la liste des entrées. Cet Add On lit
-cette liste dans une **partie non documentée de l'interface de LUNA** (`undo_queues`). Elle
-fonctionne avec LUNA 3.1.2, mais une future mise à jour de LUNA pourrait la modifier ou la
-supprimer ; le panneau pourrait alors ne plus afficher l'historique jusqu'à une mise à jour
-de l'Add On. L'Add On ne fait que lire cette liste ; pour annuler et rétablir, il utilise
-les commandes documentées du SDK.
+Mesuré sur LUNA 3.1.3 (macOS). La conservation de l'historique après un redémarrage de LUNA
+a été mesurée sur LUNA 3.1.2.
 
 ## Installation
 
@@ -224,18 +234,19 @@ dans une fenêtre, il figure dans la rubrique **Windows**.
 ## Développement
 
 L'Add On est en HTML et JavaScript simples, sans étape de compilation. Il se compose de
-`manifest.json`, `index.html`, `logic.js` (lit l'historique et calcule chaque annulation ou
-rétablissement, sans DOM) et `main.js` (la page). Il utilise le LUNA Builder SDK par son
-script empaqueté, `vendor/luna.global.js`.
+`manifest.json`, `index.html`, `logic.js` (suit l'historique et va à une entrée, sans DOM) et
+`main.js` (la page). Il utilise le LUNA Builder SDK 3.1.3 par son script empaqueté,
+`vendor/luna.global.js` : l'historique est `session.undoHistory` du SDK, et un clic appelle
+`session.undoTo(uid)`.
 
 ```sh
 npm install
 npm test        # s'exécute sur le moteur simulé du SDK ; LUNA n'est pas nécessaire
 ```
 
-`Luna.MockEngine` n'a pas d'historique d'annulation : les tests utilisent donc un faux
-`undo_queues` qui se comporte comme celui de LUNA 3.1.2. `tests/screenshot-fixture.js`
-construit la session de démonstration de la capture d'écran.
+Les tests utilisent l'historique d'annulation du `Luna.MockEngine` du SDK, qui se comporte
+comme celui de LUNA. `tests/screenshot-fixture.js` construit la session de démonstration de
+la capture d'écran.
 
 Pour essayer des changements dans LUNA, liez ou copiez ce dossier dans le dossier Add Ons de
 LUNA : `/Library/Application Support/Universal Audio/LUNA/Add Ons` sur macOS. Avec le LUNA
